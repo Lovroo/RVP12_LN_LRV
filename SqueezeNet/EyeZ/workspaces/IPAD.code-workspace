@@ -1,0 +1,29 @@
+{
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"name": "Plot",
+				"type": "debugpy",
+				"request": "launch",
+				"program": "tools/lightweight_results.py",
+				"args": ["--"],
+				"cwd": "${workspaceFolder:EyeZ}"
+			}
+		]
+	},
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../My Libraries"
+		},
+		{
+			"path": "D:/EyeZ/Segmentation/Sclera/Results/2023 JKSU-CIS - IPAD"
+		},
+		{
+			"path": "E:/EyeZ/Segmentation/Sclera/Results/2023 JKSU-CIS - IPAD"
+		}
+	],
+}

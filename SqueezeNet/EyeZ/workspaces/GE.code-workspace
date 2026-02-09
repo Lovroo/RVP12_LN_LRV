@@ -1,0 +1,31 @@
+{
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"name": "Compute",
+				"type": "debugpy",
+				"request": "launch",
+				"program": "tools/segmentation_evaluation_compute_ge.py",
+				"args": ["--"],
+				"cwd": "${workspaceFolder:EyeZ}"
+			},
+			{
+				"name": "Plot",
+				"type": "debugpy",
+				"request": "launch",
+				"program": "tools/segmentation_evaluation_plot_ge.py",
+				"args": ["--"],
+				"cwd": "${workspaceFolder:EyeZ}"
+			}
+		]
+	},
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../My Libraries"
+		}
+	],
+}

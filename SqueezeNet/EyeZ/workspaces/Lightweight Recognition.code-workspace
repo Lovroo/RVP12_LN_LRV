@@ -1,0 +1,82 @@
+{
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"name": "EyeZ-v1",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ-v1}",
+				"program": "__main__.py",
+				"args": ["--"]
+			},
+			{
+				"name": "Train",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ}",
+				"program": "tools/train_torch_recognition_model.py",
+				"args": ["${file}", "--full"],
+			},
+			{
+				"name": "Train With Gaze",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ}",
+				"program": "tools/train_torch_recognition_model.py",
+				"args": ["${file}", "--alpha", ".5"],
+			},
+			{
+				"name": "Hypertune",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ}",
+				"program": "tools/hypertune.py",
+				"args": ["-p", "l", "loguniform", "1e-9", "1e-2", "-p", "L", "maybe", "loguniform", "0", "0.5", "1e-10", "1e-3", "-E", "F", "-p", "O weight_decay", "maybe", "loguniform", "0", "0.3", "1e-8", "1e-2", "-E", "alpha", "0.5"],
+			},
+			{
+				"name": "ScleraViT",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ}/external/Lightweight Recognition/TinyViT",
+				"module": "torch.distributed.launch",
+				"args": ["main.py", "--cfg", "${input:cfg}"]
+			},
+			{
+				"name": "EfficientNet",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ}/external/Lightweight Recognition/EfficientNet",
+				"program": "main.py",
+				"args": ["--full"]
+			},
+			{
+				"name": "EfficientScleraNet",
+				"type": "debugpy",
+				"request": "launch",
+				"cwd": "${workspaceFolder:EyeZ}/external/Lightweight Recognition/EfficientNet",
+				"program": "main.py",
+				"args": ["--alpha", ".5"]
+			},
+		],
+		"inputs": [
+			{
+				"id": "cfg",
+				"type": "promptString",
+				"description": "Choose a config file",
+				"default": "s224"
+			}
+		]
+	},
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../EyeZ-v1"
+		},
+		{
+			"path": "../../My Libraries"
+		}
+	],
+}

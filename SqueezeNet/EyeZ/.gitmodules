@@ -1,0 +1,16 @@
+[submodule "external/RetinaFace"]
+	path = external/RetinaFace
+	url = https://github.com/biubug6/Pytorch_Retinaface.git
+	branch = master
+[submodule "external/U-Net"]
+	path = external/U-Net
+	url = https://github.com/milesial/Pytorch-UNet.git
+	branch = master
+[submodule "external/IPAD"]
+	path = external/IPAD
+	url = git@bitbucket.org:matejvitek/ipad.git
+	branch = master
+[submodule "external/LeGR"]
+	path = external/LeGR
+	url = git@bitbucket.org:matejvitek/legr.git
+	branch = master
