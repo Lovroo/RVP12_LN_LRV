@@ -2,10 +2,11 @@
 
 ### Navodila
 Kako priti do rezultatov spodaj in kako pognati datoteke?
-1. Prvo je treba naučiti model. Za to, potrebujemo dodati mapo sbvpi v mapo SqueezeNet. 
-2. Nato se požene datoteka za učenje določenega modela - refactoredSqueezeNetBrezSegmentacija(_1_1).py, ResNet34BrezSegmentacije.py ali ScleraNetBrezSegmentacije.py
-3. Za izračun EER se požene datoteka eval_prva(_1_1).py, eval_prva_ResNet34.py ali eval_prva_ScleraNet.py
-4. Za končni izračun standardne deviacije se pa še požene datoteka evalvacija_std(_1_1).py, evalvacija_std_resnet.py ali pa evalvacija_std_scleranet.py
+1. Vse datoteke so v mapi SqueezeNet. 
+2. Prvo je treba naučiti model. Za to, potrebujemo dodati mapo sbvpi v mapo SqueezeNet. Lahko pa seveda uporabimo že naučene modele  v .pkl datotekah.  
+3. Nato se požene datoteka za učenje določenega modela - refactoredSqueezeNetBrezSegmentacija(_1_1).py, ResNet34BrezSegmentacije.py ali ScleraNetBrezSegmentacije.py
+4. Za izračun EER se požene datoteka eval_prva(_1_1).py, eval_prva_ResNet34.py ali eval_prva_ScleraNet.py
+5. Za končni izračun standardne deviacije se pa še požene datoteka evalvacija_std(_1_1).py, evalvacija_std_resnet.py ali pa evalvacija_std_scleranet.py
 
 Opombe:
 - Kjer ni zapisano 1_1, pomeni da je uporabljena verzija SqueezeNeta 1.0
