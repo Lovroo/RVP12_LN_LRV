@@ -8,11 +8,13 @@ import pickle
 
 
 DEVICE = 'mps' if torch.backends.mps.is_available() else 'cpu'
-squeezenet = importlib.import_module('squeezenet')
-model_funkcija = getattr(squeezenet, 'build_model')
-model = model_funkcija(120, (3,400,400))
-model.load_state_dict(torch.load('exts/squeezenet-gaze-best.pkl', map_location='cpu'))
+scleranet = importlib.import_module('scleranet')
+model_funkcija = getattr(scleranet, 'build_model')
+model = model_funkcija(n_classes=120, gaze=True)
+sd = torch.load('exts/scleranet/scleranet-gaze-best.pkl', map_location='cpu')
+model.load_state_dict(sd)
 model.to(DEVICE).eval()
+
 tramsformacija = transforms.Compose([transforms.Resize((400,400)), transforms.ToTensor(), transforms.Normalize([0.485,0.456,0.406], [0.229,0.224,0.225])])
 def embeding(paths):
     embs = []

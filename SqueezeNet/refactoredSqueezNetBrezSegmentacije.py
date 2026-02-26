@@ -17,11 +17,9 @@ from tkinter import *
 from tkinter.colorchooser import askcolor
 from tkinter import filedialog
 
-# --- MODIFIED ROOT PATH to match your project structure ---
 ROOT = Path(__file__).absolute().parent
 with pythonpath(ROOT):
-    # Ensure EyeZ can be found relative to the new ROOT
-    sys.path.insert(0, str(ROOT.parent))  # Assuming EyeZ is in the parent of the script's directory
+    sys.path.insert(0, str(ROOT.parent))
     from EyeZ.eyez.utils import EYEZ
 
     if EYEZ is None:
@@ -29,7 +27,6 @@ with pythonpath(ROOT):
     import EyeZ.eyez.data.sets
     from EyeZ.eyez.data.loaders.torch import DataLoader
 
-# Import whatever else is needed
 from datetime import timedelta
 import importlib
 from matej import logging as mlogging
@@ -40,7 +37,6 @@ from tqdm import tqdm
 from uuid import uuid4
 import torch
 
-# Import optional logging libraries
 try:
     from fvcore.nn import FlopCountAnalysis
 except ImportError:
@@ -55,18 +51,16 @@ except ImportError:
     wandb = None
 
 
-# pylint: disable=attribute-defined-outside-init, access-member-before-definition
 
 class Main(DotDict):
     def __init__(self):
         super().__init__()
         self._description = "Train Torch Model", "Script for training a PyTorch recognition model"
-        # --- Default arguments from original script ---
         self._automatic = dict(
             model_path=PathArg(ROOT / 'squeezenet.py', "Path to module that creates the torch model."),
             train_dir=PathArg(ROOT / 'sbvpi/ucenje/train', "Directory with training images"),
             val_dir=PathArg(ROOT / 'sbvpi/ucenje/val', "Directory with validation images"),
-            save_dir=PathArg(ROOT / 'exts', "Directory to save model weights"),
+            save_dir=PathArg(ROOT / 'exts/squeezenet_1_0', "Directory to save model weights"),
             log_file=PathArg(None, "File to log to (if not specified, will log to stdout)"),
             save_suffix=PathArg(None, "Path to come after the model name when saving", '--save-suffix'),
             resume=BoolArg(True, "Resume training from last checkpoint", '-r'),
@@ -98,46 +92,36 @@ class Main(DotDict):
         self.opt_kw = {}
 
     def __call__(self):
-        # Set up logging
         handlers = mlogging.console_handler_combo() if self.log_file is None else mlogging.tee_handler_combo(
             self.log_file)
         self._logger = mlogging.QueueLogger(__file__, *handlers)
-        # Check dirs
         if not self.train_dir.is_dir():
             raise ValueError(f"Training directory {self.train_dir} does not exist")
         if not self.val_dir.is_dir():
             raise ValueError(f"Validation directory {self.val_dir} does not exist")
-        # Define training parameters
         gaze = self.alpha < 1
         if self.colour_mode.lower() == 'gray':
             self.colour_mode = 'L'
         channels = len(self.colour_mode)
-        # Import model
         model = self._load_model(channels, gaze, **self.model_kw)
         if summary is not None:
-            # --- MODIFIED from .cuda() to .to("mps") ---
             summary(model, (channels, self.size, self.size), batch_size=self.batch_size, device='mps')
         if FlopCountAnalysis is not None:
-            # --- MODIFIED from .cuda() to .to("mps") ---
             flops = FlopCountAnalysis(model, torch.randn(1, channels, self.size, self.size).to("mps"))
             self._logger.info(f"GFLOPs (single batch-size 1 forward pass): {flops.total() / 1e9:.2f}")
         model_name = type(model).__name__
-        # Load training and validation data
         if self.dataset and self.dataset.lower() == 'none':
             self.dataset = 'Dataset'
         ds_type = getattr(EyeZ.eyez.data.sets, self.dataset)
         train_loader = self._build_dataloader(ds_type, True, gaze)
         val_loader = self._build_dataloader(ds_type, False, gaze)
-        # Define loss function, optimizer, and LR scheduler
         criterion = torch.nn.CrossEntropyLoss()
         if gaze:
             criterion_gaze = torch.nn.CrossEntropyLoss()
             balance = math.log(self.num_classes) / math.log(4)
         optimiser = getattr(torch.optim, self.optimiser)(model.parameters(), lr=self.lr, **self.opt_kw)
-        # Using MultiStepLR from your first script, which is perfectly fine with a per-epoch step.
         scheduler = torch.optim.lr_scheduler.MultiStepLR(optimiser, milestones=[30, 80], gamma=0.1)
 
-        # Use save_dir directly. Original code created a sub-folder which can be confusing.
         save_dir = self.save_dir
         save_dir.mkdir(parents=True, exist_ok=True)
 
@@ -154,10 +138,9 @@ class Main(DotDict):
 
         if self.resume and ckpt_weights.is_file() and ckpt_state.is_file():
             self._logger.info(f"Loading checkpoint from {ckpt_weights} ...")
-            # --- MODIFIED to load on CPU first then move to MPS to avoid issues ---
             ckpt = torch.load(ckpt_state, map_location='cpu')
             model.load_state_dict(torch.load(ckpt_weights, map_location='cpu'))
-            model.to("mps")  # Move model to device after loading
+            model.to("mps")
             optimiser.load_state_dict(ckpt['optimizer'])
             scheduler.load_state_dict(ckpt['scheduler'])
             best_val_accuracy = ckpt['accuracy']
@@ -180,10 +163,9 @@ class Main(DotDict):
             epochs = tqdm(epochs, desc="Training model")
         start_time = time()
         for epoch in epochs:
-            model.train()  # Good practice
+            model.train()
             epoch_time = time()
             for images, labels in tqdm(train_loader, desc=f"Training epoch {epoch + 1}", leave=False):
-                # --- MODIFIED from .cuda() to .to("mps") ---
                 if gaze:
                     labels_id, labels_gaze = labels
                     labels_gaze = labels_gaze.to("mps")
@@ -203,19 +185,15 @@ class Main(DotDict):
                 loss = loss_id + loss_gaze
                 loss.backward()
                 optimiser.step()
-                # --- REMOVED scheduler.step() from here. It should be per-epoch. ---
 
-            # --- CORRECTED: Call scheduler once per epoch ---
             scheduler.step()
             train_time = time()
 
-            model.eval()  # Good practice
+            model.eval()
             with torch.no_grad():
                 total_correct = 0
                 total_samples = 0
                 for images, labels_id in tqdm(val_loader, desc=f"Validating epoch {epoch + 1}", leave=False):
-                    # --- MODIFIED from .cuda() to .to("mps") ---
-                    # Validation loader should only return one label tensor
                     images, labels_id = images.to("mps"), labels_id.to("mps")
                     outputs = model(images)
                     if gaze:
@@ -276,22 +254,18 @@ class Main(DotDict):
                                                                                  self.model_path.stem):
             if hasattr(model_module, getter):
                 model_fn = getattr(model_module, getter)
-                # REMOVE any duplicate keys from kw
                 kw = dict(kw)
                 kw.pop('gaze', None)
                 kw.pop('num_classes', None)
                 kw.pop('n_classes', None)
-                # Most common formats
                 try:
                     model = model_fn(self.num_classes, (channels, self.size, self.size), gaze=gaze, **kw)
                 except TypeError as e:
                     try:
                         model = model_fn(self.num_classes, (channels, self.size, self.size), **kw)
                     except TypeError:
-                        # Try with n_classes, older signature
                         model = model_fn(n_classes=self.num_classes, image_size=(channels, self.size, self.size),
                                          gaze=gaze, **kw)
-                # --- MODIFIED from .cuda() to .to("mps") ---
                 return model.to("mps")
         raise RuntimeError("No suitable model builder found in your squeezenet module.")
 
@@ -312,13 +286,10 @@ class Main(DotDict):
             **train_args
         )
 
-    # Helper for the simple runner
     def args(self):
         return {k: v for k, v in self.items() if not k.startswith('_')}
 
 
-# --- The rest of the original script's helper classes for CLI/GUI are here ---
-# --- We don't need to touch them because we are bypassing them in the runner below ---
 class _AutoArg:
     def __init__(self, default, help, *flags, **kwargs): self.default, self.help, self.flags = default, help, flags
 
@@ -338,14 +309,13 @@ class NumberArg(_AutoArg):
     def __init__(self, default, range, *args, **kwargs): super().__init__(default, *args, **kwargs); self.range = range
 
 
-# --- MODIFIED: Simple runner block instead of CLI/GUI ---
 if __name__ == '__main__':
     print("--- Preparing to run with hard-coded settings ---")
     ROOT = Path(__file__).absolute().parent
     train_dir = ROOT / 'sbvpi/ucenje/train'
     val_dir = ROOT / 'sbvpi/ucenje/val'
     model_path = ROOT / 'squeezenet.py'
-    save_dir = ROOT / 'exts'
+    save_dir = ROOT / 'exts/squeezenet_1_0'
 
     if not train_dir.is_dir():
         raise FileNotFoundError(f"Training directory not found at: {train_dir}")
@@ -365,12 +335,11 @@ if __name__ == '__main__':
     main.batch_size = 16
     main.num_workers = 12
     main.size = 400
-    main.alpha =0.95  # Enable gaze loss component
+    main.alpha =0.95
     main.early_stopping = 20
     main.optimiser = 'Adam'
     main.resume = False
 
-    # Print the final configuration for confirmation
     print("--- Using the following configuration ---")
     config_to_print = ['model_path', 'train_dir', 'val_dir', 'save_dir', 'lr', 'epochs', 'num_classes', 'batch_size',
                        'size', 'alpha', 'optimiser']
@@ -378,5 +347,4 @@ if __name__ == '__main__':
         print(f"{key}: {main[key]}")
     print("-----------------------------------------")
 
-    # 5. Run the training process
     main()
